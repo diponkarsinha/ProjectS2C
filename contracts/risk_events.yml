@@ -1,0 +1,51 @@
+# Data contract: supplier risk events (live stream, 3 payload versions)
+# Producer: risk agency via Event Hub risk-events  ·  Consumer: Snowflake RAW.RISK_EVENTS
+name: risk_events
+version: 1
+owner: External risk vendor (producer) / data platform team (consumer)
+format:
+  type: json messages
+  transport: Azure Event Hub "risk-events", at least once (resends happen)
+  landing_path: landing/supplier_risk/risk_events/yyyy/mm/dd/
+freshness:
+  expected_by: null   # continuous
+  max_age_hours: 2
+primary_key: []  # v3 has eventId; v1 and v2 have none: see rules
+versions:
+  v1:
+    detect: schemaVersion == 1
+    columns:
+      - {name: schemaVersion, type: integer, required: true,  allowed: [1]}
+      - {name: supplierVat,   type: text,    required: true,  description: supplier VAT}
+      - {name: riskScore,     type: integer, required: true,  description: score 5–99}
+      - {name: eventType,     type: text,    required: true,  description: event type}
+      - {name: occurredAt,    type: timestamp, required: true, description: ISO time}
+  v2:
+    detect: schema_version == 2
+    columns:
+      - {name: schema_version, type: integer, required: true, allowed: [2]}
+      - {name: supplier.vat,   type: text,    required: true, description: "supplier VAT, now nested"}
+      - {name: score,          type: integer, required: true, description: score 5–99}
+      - {name: category,       type: text,    required: true, description: "event type, new name"}
+      - {name: ts,             type: integer, required: true, description: epoch milliseconds}
+  v3:
+    detect: version == "3"
+    columns:
+      - {name: version,            type: text,      required: true, allowed: ["3"]}
+      - {name: eventId,            type: text,      required: true, description: uuid}
+      - {name: supplier.vatNumber, type: text,      required: true, description: supplier VAT}
+      - {name: supplier.name,      type: text,      required: true, description: supplier name}
+      - {name: risk.score,         type: integer,   required: true, description: score 5–99}
+      - {name: risk.level,         type: text,      required: true, allowed: [HIGH, MEDIUM, LOW]}
+      - {name: eventType,          type: text,      required: true, description: event type}
+      - {name: eventTime,          type: timestamp, required: true, description: ISO time}
+      - {name: source,             type: text,      required: true, description: source}
+target_shape:   # all versions are mapped to this one shape in staging
+  - {name: supplier_vat, from: [supplierVat, supplier.vat, supplier.vatNumber]}
+  - {name: risk_score,   from: [riskScore, score, risk.score]}
+  - {name: event_type,   from: [eventType, category, eventType]}
+  - {name: event_time,   from: [occurredAt, ts, eventTime], note: "ts is epoch milliseconds: convert to timestamp"}
+rules:
+  - "a message matches exactly one version; an unknown version goes to quarantine"
+  - "events are sent at least once: dedupe on eventId (v3) or supplier_vat + event_time + risk_score (v1, v2)"
+  - a new version is a breaking change and needs a new contract version

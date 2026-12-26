@@ -1,0 +1,34 @@
+# Data contract: Savings tracker FY2026 (Excel)
+# Producer: Procurement Finance, by hand  ·  Consumer: Snowflake RAW.REF_SAVINGS_TRACKER
+name: ref_savings_tracker
+version: 1
+owner: Category managers (producer) / data platform team (consumer)
+format:
+  type: xlsx
+  sheet: first sheet
+  header_row: 3
+  skip: 2 title rows above the header, empty rows and the TOTAL row
+  file_name: savings_tracker_fy2026_YYYYMMDD.xlsx
+  landing_path: landing/reference/savings_tracker/yyyy/mm/dd/
+freshness:
+  expected_by: null   # sent when a person changes the file
+  max_age_hours: null
+primary_key: [Savings ID]
+columns:
+  - {name: Savings ID,            type: text,      required: true,   description: "savings id"}
+  - {name: Event ID,              type: text,      required: true,   description: "sourcing event, joins events"}
+  - {name: Category,              type: text,      required: true,   description: "category name; \"Unmapped\" is not allowed"}
+  - {name: Supplier,              type: text,      required: true,   description: "supplier name"}
+  - {name: Baseline (EUR),        type: decimal,   required: true,   description: "spend before"}
+  - {name: Negotiated (EUR),      type: decimal,   required: true,   description: "agreed price"}
+  - {name: Savings (EUR),         type: decimal,   required: true,   description: "Baseline − Negotiated"}
+  - {name: Savings Date,          type: date,      required: true,   description: "savings date; some arrive as text DD/MM/YYYY: parse them"}
+  - {name: Validated by Finance,  type: text,      required: true,   description: "validated; yes/Yes/Y/... map to true/false"}
+  - {name: Owner,                 type: text,      required: true,   description: "owner, personal data"}
+  - {name: Comments,              type: text,      required: false,  description: "comments"}
+rules:
+  - "Savings ID should be unique; today 3 are duplicated (SAV-0019, SAV-0024, SAV-0045): keep the last, flag the rest"
+  - read only rows whose Savings ID starts with SAV-
+  - "Validated by Finance is written in several ways: map to true/false"
+  - Category Unmapped goes to quarantine for a person to fix
+  - column order must not change (the file says so)

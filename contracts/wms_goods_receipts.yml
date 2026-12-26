@@ -1,0 +1,33 @@
+# Data contract: Warehouse goods receipts (Azure SQL)
+# Producer: WMS database table dbo.goods_receipts  ·  Consumer: Snowflake RAW.WMS_GOODS_RECEIPTS
+name: wms_goods_receipts
+version: 1
+owner: Warehouse team (producer) / data platform team (consumer)
+format:
+  type: sql table
+  location: Azure SQL, dbo.goods_receipts
+  read: incremental on updated_at (watermark), read-only login
+  landing_path: landing/wms/goods_receipts/yyyy/mm/dd/
+freshness:
+  expected_by: "06:00 Europe/Prague"
+  max_age_hours: 26
+primary_key: [mblnr, mjahr, zeile]
+columns:
+  - {name: mblnr,        type: text,      required: true,   description: "material document"}
+  - {name: mjahr,        type: integer,   required: true,   description: "document year"}
+  - {name: zeile,        type: integer,   required: true,   description: "document line"}
+  - {name: ebeln,        type: text,      required: true,   description: "PO number, joins po_items"}
+  - {name: ebelp,        type: text,      required: true,   description: "PO line, joins po_items"}
+  - {name: lifnr,        type: text,      required: true,   description: "supplier id"}
+  - {name: bukrs,        type: text,      required: true,   description: "company code"}
+  - {name: bwart,        type: text,      required: true,   allowed: ["101"], description: "movement type, 101 = goods receipt"}
+  - {name: budat,        type: date,      required: true,   description: "posting date"}
+  - {name: menge,        type: decimal,   required: true,   description: "quantity received"}
+  - {name: meins,        type: text,      required: true,   description: "unit"}
+  - {name: source_file,  type: text,      required: true,   description: "PO file the receipt was built from"}
+  - {name: updated_at,   type: timestamp, required: true,   description: "last change: the watermark for incremental reads"}
+rules:
+  - mblnr + mjahr + zeile is unique (primary key in the database)
+  - updated_at changes only when a row really changes
+  - a PO line can have 2 receipts (partial delivery)
+  - new columns are a breaking change and need a new contract version

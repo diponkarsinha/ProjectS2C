@@ -1,0 +1,31 @@
+# Data contract: Ariba contract approvals
+# Producer: Ariba Contracts export  ·  Consumer: Snowflake RAW.ARIBA_APPROVALS
+name: ariba_approvals
+version: 1
+owner: Contract managers (producer) / data platform team (consumer)
+format:
+  type: csv
+  delimiter: "\",\""
+  header: true
+  file_name: ariba_contract_approvals_YYYYMMDD.csv
+  landing_path: landing/ariba_contracts/approvals/yyyy/mm/dd/
+freshness:
+  expected_by: null   # history only: no new files expected
+  max_age_hours: null
+primary_key: [approval_id]
+columns:
+  - {name: approval_id,          type: text,      required: true,   description: "approval id"}
+  - {name: contract_id,          type: text,      required: true,   description: "contract id, joins contracts"}
+  - {name: step,                 type: integer,   required: true,   allowed: [1, 2, 3], description: "approval step, 1 to 3"}
+  - {name: approver_id,          type: text,      required: true,   description: "approver id"}
+  - {name: approver_name,        type: text,      required: true,   description: "approver name, personal data"}
+  - {name: approver_email,       type: text,      required: true,   description: "approver email, personal data"}
+  - {name: approver_manager_id,  type: text,      required: true,   description: "approver's manager id"}
+  - {name: approver_title,       type: text,      required: true,   description: "job title"}
+  - {name: decision,             type: text,      required: true,   description: "decision"}
+  - {name: decided_at,           type: timestamp, required: true,   description: "decided at"}
+rules:
+  - approval_id is unique
+  - every contract_id exists in ariba_contracts
+  - approver_name and approver_email are personal data
+  - new columns are a breaking change and need a new contract version

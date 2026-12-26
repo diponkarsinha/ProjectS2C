@@ -1,0 +1,24 @@
+# Data contract: SAP exchange rates (TCURR, rate type M)
+# Producer: SAP ERP / Treasury daily file  ·  Consumer: Snowflake RAW.SAP_FX_RATES
+name: sap_fx_rates
+version: 1
+owner: Treasury (producer) / data platform team (consumer)
+format:
+  type: xml
+  root: Envelope > Cube(time=YYYY-MM) > Cube(currency, rate, rateType)
+  file_name: sap_fx_rates_tcurr_YYYYMMDD.xml
+  landing_path: landing/sap/fx_rates/yyyy/mm/dd/
+freshness:
+  expected_by: "05:30 Europe/Prague"
+  max_age_hours: 26
+primary_key: [month, currency]
+columns:
+  - {name: month,     type: text,      required: true,   description: "month YYYY-MM, from Cube@time"}
+  - {name: currency,  type: text,      required: true,   allowed: [CHF, CNY, GBP, INR, USD], description: "currency, from Cube@currency"}
+  - {name: rate,      type: decimal,   required: true,   description: "1 EUR = rate × currency, from Cube@rate"}
+  - {name: rateType,  type: text,      required: true,   allowed: [M], description: "M = monthly average"}
+rules:
+  - month + currency is unique
+  - "every month should have all 5 currencies; today one month has only 4: flag it and use the closest month"
+  - EUR is the base and never listed
+  - new attributes are a breaking change and need a new contract version

@@ -1,0 +1,32 @@
+# Data contract: Category taxonomy
+# Producer: Procurement excellence, by hand  ·  Consumer: Snowflake RAW.REF_CATEGORIES
+name: ref_categories
+version: 1
+owner: Procurement excellence (producer) / data platform team (consumer)
+format:
+  type: csv
+  delimiter: "\",\""
+  header: true
+  file_name: category_taxonomy_YYYYMMDD.csv
+  landing_path: landing/reference/categories/yyyy/mm/dd/
+freshness:
+  expected_by: null   # sent when a person changes the file
+  max_age_hours: null
+primary_key: [category_id]
+columns:
+  - {name: category_id,         type: text,      required: true,   description: "category id"}
+  - {name: category_name,       type: text,      required: true,   description: "name"}
+  - {name: parent_category_id,  type: text,      required: false,  description: "parent category; empty on level 1"}
+  - {name: level,               type: integer,   required: true,   allowed: [1, 2], description: "level"}
+  - {name: unspsc_code,         type: text,      required: false,  description: "UNSPSC code"}
+  - {name: sap_material_group,  type: text,      required: false,  description: "SAP material group, joins po_items.MATKL"}
+  - {name: is_active,           type: text,      required: true,   allowed: ["Y", "N"], description: "active flag"}
+  - {name: valid_from,          type: date,      required: true,   description: "valid from"}
+  - {name: valid_to,            type: date,      required: true,   description: "valid to; 9999-12-31 = no end"}
+  - {name: updated_at,          type: timestamp, required: true,   description: "updated at"}
+rules:
+  - category_id is unique
+  - every parent_category_id exists as a category_id
+  - new spend must not be mapped to an inactive category
+  - changes overwrite the old row (SCD Type 1)
+  - new columns are a breaking change and need a new contract version
