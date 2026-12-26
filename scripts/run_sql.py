@@ -16,7 +16,7 @@ for stmt in sql.split(";\n"):
     code = "\n".join(l for l in lines if not l.strip().startswith("--")).strip()
     if not code:
         continue
-    title = next((l.strip("- ").strip() for l in lines if l.strip().startswith("--")), code.splitlines()[0])
+    title = next((l.strip("- ").strip() for l in lines if l.strip().startswith("--") and any(ch.isalnum() for ch in l)), code.splitlines()[0])
     print(f"\n=== {title}")
     result = con.sql(code)
     if result is not None:

@@ -9,6 +9,7 @@ Profiled every Data-S2C history file with DuckDB (CSV, Parquet, JSON) and Python
 - SQL: [`sql/proof/01-source-profiling.sql`](../../sql/proof/01-source-profiling.sql)
 - XML profiling: [`scripts/profile_xml.py`](../../scripts/profile_xml.py)
 - Full output: [`01-output.txt`](01-output.txt)
+- Source catalog (every source, table and column): [`01-source-catalog.md`](01-source-catalog.md)
 
 ## Results
 
