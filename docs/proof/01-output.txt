@@ -1,0 +1,193 @@
+
+=== Proof 01 · Profile every source before building
+┌────────┐
+│ Count  │
+│ int64  │
+└────────┘
+  0 rows
+
+
+=== CREATE OR REPLACE VIEW inv AS
+┌────────┐
+│ Count  │
+│ int64  │
+└────────┘
+  0 rows
+
+
+=== CREATE OR REPLACE VIEW contracts AS
+┌────────┐
+│ Count  │
+│ int64  │
+└────────┘
+  0 rows
+
+
+=== CREATE OR REPLACE VIEW events AS
+┌────────┐
+│ Count  │
+│ int64  │
+└────────┘
+  0 rows
+
+
+=== CREATE OR REPLACE VIEW requests AS
+┌────────┐
+│ Count  │
+│ int64  │
+└────────┘
+  0 rows
+
+
+=== CREATE OR REPLACE VIEW risk AS
+┌────────┐
+│ Count  │
+│ int64  │
+└────────┘
+  0 rows
+
+
+=== 1 SAP po_items (CSV, ; separated, decimal comma): rows, key, dates, deleted, contract coverage
+┌───────────┬───────────────────┬────────────────┬─────────────┬────────────┬───────────────┬──────────────────────┐
+│ row_count │ distinct_po_lines │ duplicate_rows │ first_order │ last_order │ deleted_lines │ pct_without_contract │
+│   int64   │       int64       │     int64      │   varchar   │  varchar   │     int64     │        double        │
+├───────────┼───────────────────┼────────────────┼─────────────┼────────────┼───────────────┼──────────────────────┤
+│      3244 │              3244 │              0 │ 20260101    │ 20261030   │            20 │                 74.7 │
+└───────────┴───────────────────┴────────────────┴─────────────┴────────────┴───────────────┴──────────────────────┘
+
+
+=== 1b po_items: nulls in the key and required columns
+┌────────────┬────────────┬────────────┬────────────┬────────────┐
+│ null_ebeln │ null_ebelp │ null_lifnr │ null_netwr │ null_waers │
+│   int64    │   int64    │   int64    │   int64    │   int64    │
+├────────────┼────────────┼────────────┼────────────┼────────────┤
+│          0 │          0 │          0 │          0 │          0 │
+└────────────┴────────────┴────────────┴────────────┴────────────┘
+
+
+=== 1c po_items: SAP numbers use a decimal comma, so they must be converted
+┌──────────┬───────────┐
+│ raw_text │ as_number │
+│ varchar  │  double   │
+├──────────┼───────────┤
+│ 10084,12 │  10084.12 │
+│ 4649,79  │   4649.79 │
+│ 5685,82  │   5685.82 │
+└──────────┴───────────┘
+
+
+=== 1d po_items: lines per currency
+┌──────────┬───────┐
+│ currency │ lines │
+│ varchar  │ int64 │
+├──────────┼───────┤
+│ EUR      │  1897 │
+│ USD      │   502 │
+│ CHF      │   318 │
+│ GBP      │   183 │
+│ INR      │   182 │
+│ CNY      │   162 │
+└──────────┴───────┘
+
+
+=== 2 SAP invoices (Parquet): rows, key, credit notes, dates
+┌───────────┬────────────────────────┬──────────────┬───────────────┬──────────────┐
+│ row_count │ distinct_invoice_lines │ credit_notes │ first_posting │ last_posting │
+│   int64   │         int64          │    int64     │     date      │     date     │
+├───────────┼────────────────────────┼──────────────┼───────────────┼──────────────┤
+│      2451 │                   2451 │           20 │ 2026-01-07    │ 2026-11-03   │
+└───────────┴────────────────────────┴──────────────┴───────────────┴──────────────┘
+
+
+=== 2b invoices that point to a PO line that does not exist (orphans)
+┌──────────────────────┐
+│ orphan_invoice_lines │
+│        int64         │
+├──────────────────────┤
+│                    5 │
+└──────────────────────┘
+
+
+=== 3 Ariba contracts (JSON, nested): rows, key, suppliers, term dates
+┌───────────┬────────────────────┬────────────────────────┬─────────────┬────────────┐
+│ row_count │ distinct_contracts │ distinct_supplier_vats │ first_start │  last_end  │
+│   int64   │       int64        │         int64          │    date     │    date    │
+├───────────┼────────────────────┼────────────────────────┼─────────────┼────────────┤
+│       268 │                268 │                    156 │ 2023-01-18  │ 2029-11-16 │
+└───────────┴────────────────────┴────────────────────────┴─────────────┴────────────┘
+
+
+=== 3b contract ids used on PO lines that are missing in Ariba
+┌─────────────────┬──────────────────┐
+│ po_contract_ids │ missing_in_ariba │
+│      int64      │      int64       │
+├─────────────────┼──────────────────┤
+│             167 │                0 │
+└─────────────────┴──────────────────┘
+
+
+=== 4 Ariba sourcing events (JSON)
+┌───────────┬─────────────────┐
+│ row_count │ distinct_events │
+│   int64   │      int64      │
+├───────────┼─────────────────┤
+│       180 │             180 │
+└───────────┴─────────────────┘
+
+
+=== 4b events per status
+┌───────────┬────────┐
+│  status   │ events │
+│  varchar  │ int64  │
+├───────────┼────────┤
+│ Completed │    153 │
+│ Cancelled │     15 │
+│ Closed    │      8 │
+│ Open      │      4 │
+└───────────┴────────┘
+
+
+=== 5 Ariba sourcing requests (JSON, 3 API pages)
+┌───────────┬───────────────────┬─────────────────────┬─────────────────────┐
+│ row_count │ distinct_requests │    first_created    │    last_created     │
+│   int64   │       int64       │      timestamp      │      timestamp      │
+├───────────┼───────────────────┼─────────────────────┼─────────────────────┤
+│       300 │               300 │ 2025-11-03 18:00:00 │ 2026-10-15 16:00:00 │
+└───────────┴───────────────────┴─────────────────────┴─────────────────────┘
+
+
+=== 6 Supplier risk ESG (JSON)
+┌───────────┬───────────────┐
+│ row_count │ distinct_vats │
+│   int64   │     int64     │
+├───────────┼───────────────┤
+│       170 │           170 │
+└───────────┴───────────────┘
+
+
+=== 7 small reference CSVs: rows and distinct keys
+┌────────────────────┬───────────┬───────────────┐
+│       source       │ row_count │ distinct_keys │
+│      varchar       │   int64   │     int64     │
+├────────────────────┼───────────┼───────────────┤
+│ cost_centers       │        20 │            20 │
+│ categories         │        25 │            25 │
+│ contract_approvals │       578 │           578 │
+└────────────────────┴───────────┴───────────────┘
+
+
+=== SAP suppliers (XML)
+row_count             208
+distinct_supplier_ids 208
+duplicate_ids         0
+missing_vat           0
+blocked (SPERR set)   6
+top countries         [('US', 40), ('DE', 37), ('CH', 21), ('FR', 21), ('NL', 19)]
+
+=== SAP fx_rates (XML)
+months                22 (2025-01 to 2026-10)
+currencies            ['CHF', 'CNY', 'GBP', 'INR', 'USD']
+rates per month       [4, 5]
+
+=== cross-check
+po suppliers missing in master 0
