@@ -1,0 +1,39 @@
+# Data contract: SAP po_items (EKPO extract)
+# Producer: SAP ERP daily file  ·  Consumer: Snowflake RAW.SAP_PO_ITEMS
+name: sap_po_items
+version: 1
+owner: SAP basis team (producer) / data platform team (consumer)
+format:
+  type: csv
+  delimiter: ";"
+  header: true
+  decimal_separator: ","
+  encoding: utf-8
+  file_name: sap_po_items_ekpo_YYYYMMDD.csv
+  landing_path: landing/sap/po_items/yyyy/mm/dd/
+freshness:
+  expected_by: "05:30 Europe/Prague"
+  max_age_hours: 26
+primary_key: [EBELN, EBELP]
+columns:
+  - {name: EBELN, type: text,    required: true,  description: "purchase order number, 10 digits"}
+  - {name: EBELP, type: text,    required: true,  description: "PO line, 5 digits with leading zeros"}
+  - {name: BUKRS, type: text,    required: true,  description: "company code"}
+  - {name: LIFNR, type: text,    required: true,  description: "supplier id, joins SAP suppliers"}
+  - {name: BEDAT, type: date,    required: true,  format: YYYYMMDD, description: "order date"}
+  - {name: MATKL, type: text,    required: true,  description: "material group, maps to category"}
+  - {name: TXZ01, type: text,    required: false, description: "short text"}
+  - {name: MENGE, type: decimal, required: true,  description: "quantity, decimal comma"}
+  - {name: MEINS, type: text,    required: true,  description: "unit"}
+  - {name: NETPR, type: decimal, required: true,  description: "net price, decimal comma"}
+  - {name: PEINH, type: integer, required: true,  description: "price unit"}
+  - {name: NETWR, type: decimal, required: true,  description: "net value, decimal comma"}
+  - {name: WAERS, type: text,    required: true,  allowed: [EUR, USD, CHF, GBP, INR, CNY]}
+  - {name: KOSTL, type: text,    required: false, description: "cost center"}
+  - {name: KONNR, type: text,    required: false, description: "Ariba contract id, empty = no contract"}
+  - {name: LOEKZ, type: text,    required: false, allowed: ["", L], description: "deletion flag"}
+  - {name: AEDAT, type: date,    required: true,  format: YYYYMMDD, description: "last changed"}
+rules:
+  - key EBELN + EBELP is unique within one file
+  - a changed line arrives again with a newer AEDAT; the newest wins
+  - new columns are a breaking change and need a new contract version

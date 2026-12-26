@@ -1,0 +1,40 @@
+# Data contract: Ariba sourcing events
+# Producer: Ariba Sourcing export  ·  Consumer: Snowflake RAW.ARIBA_EVENTS
+name: ariba_events
+version: 1
+owner: Category managers (producer) / data platform team (consumer)
+format:
+  type: json
+  root: "object with \"records\": [...] and \"exportedAt\""
+  nested: request, category, owner, baselineSpend, award are objects; bids is a list
+  file_name: ariba_sourcing_events_YYYYMMDD.json
+  landing_path: landing/ariba_sourcing/events/yyyy/mm/dd/
+freshness:
+  expected_by: null   # history only: no new files expected
+  max_age_hours: null
+primary_key: [eventId]
+columns:
+  - {name: eventId,                 type: text,      required: true,   description: "event id"}
+  - {name: title,                   type: text,      required: true,   description: "title"}
+  - {name: eventType,               type: text,      required: true,   allowed: [Auction, RFI, RFP, RFQ], description: "event type"}
+  - {name: status,                  type: text,      required: true,   allowed: [Cancelled, Closed, Completed, Open], description: "status"}
+  - {name: request.requestId,       type: text,      required: true,   description: "request id, joins requests"}
+  - {name: category.id,             type: text,      required: true,   description: "category id"}
+  - {name: category.name,           type: text,      required: true,   description: "category name"}
+  - {name: owner.name,              type: text,      required: true,   description: "owner name, personal data"}
+  - {name: owner.email,             type: text,      required: true,   description: "owner email, personal data"}
+  - {name: createdDate,             type: timestamp, required: true,   description: "created"}
+  - {name: openDate,                type: timestamp, required: false,  description: "opened"}
+  - {name: closeDate,               type: timestamp, required: false,  description: "closed"}
+  - {name: awardDate,               type: timestamp, required: false,  description: "awarded"}
+  - {name: baselineSpend.amount,    type: decimal,   required: true,   description: "spend before"}
+  - {name: baselineSpend.currency,  type: text,      required: true,   description: "currency"}
+  - {name: bids,                    type: list,      required: false,  description: "bids: bidId, round, supplier{aribaId, name, vatNumber}, bidAmount, currency, submittedAt"}
+  - {name: award.aribaSupplierId,   type: text,      required: false,  description: "winning supplier"}
+  - {name: award.awardedAmount,     type: decimal,   required: false,  description: "awarded amount"}
+  - {name: updatedAt,               type: timestamp, required: true,   description: "updated at"}
+rules:
+  - eventId is unique
+  - an awarded event's awardedAmount equals the value of its contract
+  - owner.name and owner.email are personal data
+  - new fields are a breaking change and need a new contract version

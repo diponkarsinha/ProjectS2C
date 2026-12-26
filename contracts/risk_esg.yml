@@ -1,0 +1,31 @@
+# Data contract: Supplier risk and ESG report
+# Producer: External risk agency weekly file  ·  Consumer: Snowflake RAW.RISK_ESG
+name: risk_esg
+version: 1
+owner: External risk vendor (producer) / data platform team (consumer)
+format:
+  type: json
+  root: "object with \"suppliers\": [...], \"provider\", \"generatedAt\", \"schemaVersion\""
+  file_name: supplier_risk_esg_YYYYMMDD.json
+  landing_path: landing/supplier_risk/risk_esg/yyyy/mm/dd/
+freshness:
+  expected_by: null   # history only: no new files expected
+  max_age_hours: null
+primary_key: [supplier.vatNumber]
+columns:
+  - {name: supplier.name,         type: text,      required: true,   description: "supplier name"}
+  - {name: supplier.vatNumber,    type: text,      required: true,   description: "VAT number, joins SAP suppliers"}
+  - {name: supplier.dunsNumber,   type: text,      required: true,   description: "DUNS number"}
+  - {name: supplier.country,      type: text,      required: true,   description: "country"}
+  - {name: scores.financialRisk,  type: integer,   required: true,   description: "financial risk score 1–10"}
+  - {name: scores.paydex,         type: integer,   required: true,   description: "payment score"}
+  - {name: scores.failureScore,   type: integer,   required: true,   description: "failure score"}
+  - {name: esg.ecovadisScore,     type: integer,   required: false,  description: "ESG score"}
+  - {name: esg.medal,             type: text,      required: false,  allowed: [Bronze, Gold, Platinum, Silver], description: "ESG medal; can be missing"}
+  - {name: assessedAt,            type: date,      required: true,   description: "assessed on"}
+  - {name: nextReviewDue,         type: date,      required: true,   description: "next review due"}
+rules:
+  - supplier.vatNumber is unique
+  - "not every SAP supplier has a score: keep them as no score"
+  - "nextReviewDue in the past means the score is overdue: flag it"
+  - new fields are a breaking change and need a new contract version

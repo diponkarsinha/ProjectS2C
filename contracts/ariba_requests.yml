@@ -1,0 +1,35 @@
+# Data contract: Ariba sourcing requests (API)
+# Producer: Ariba Sourcing API GET /api/requests  ·  Consumer: Snowflake RAW.ARIBA_REQUESTS
+name: ariba_requests
+version: 1
+owner: Category managers (producer) / data platform team (consumer)
+format:
+  type: json api
+  endpoint: GET /api/requests?page=n&updated_since=YYYY-MM-DD
+  envelope: "{\"result\": [...], \"meta\": {page, page_size, total, next_page}}"
+  page_size: 100
+  landing_path: landing/ariba_sourcing/requests/yyyy/mm/dd/
+freshness:
+  expected_by: "05:30 Europe/Prague"
+  max_age_hours: 26
+primary_key: [request_id]
+columns:
+  - {name: request_id,          type: text,      required: true,   description: "request id"}
+  - {name: short_description,   type: text,      required: true,   description: "what is asked for"}
+  - {name: category_id,         type: text,      required: true,   description: "category, joins categories"}
+  - {name: business_unit,       type: text,      required: true,   allowed: [Consumer Health, Corporate, MedTech, Pharmaceuticals, R&D], description: "business unit"}
+  - {name: estimated_value,     type: text,      required: true,   description: "estimated value, a number sent as text: cast it"}
+  - {name: currency,            type: text,      required: true,   description: "currency"}
+  - {name: requested_by.name,   type: text,      required: true,   description: "requester name, personal data"}
+  - {name: requested_by.email,  type: text,      required: true,   description: "requester email, personal data"}
+  - {name: status,              type: text,      required: true,   allowed: [Awarded, Cancelled, In Review, New, Sourcing], description: "status"}
+  - {name: created_at,          type: timestamp, required: true,   description: "created at"}
+  - {name: updated_at,          type: timestamp, required: true,   description: "updated at, used by updated_since"}
+  - {name: sla_due_date,        type: date,      required: true,   description: "due date"}
+  - {name: linked_event_id,     type: text,      required: false,  description: "sourcing event; \"\" and null both mean none"}
+rules:
+  - request_id is unique; page until a page is empty
+  - read incrementally with updated_since (watermark)
+  - "estimated_value is text: cast to a number"
+  - "linked_event_id: treat \"\" and null the same"
+  - new fields are a breaking change and need a new contract version

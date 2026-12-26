@@ -1,0 +1,43 @@
+# Data contract: Ariba contracts
+# Producer: Ariba Contracts daily export  ·  Consumer: Snowflake RAW.ARIBA_CONTRACTS
+name: ariba_contracts
+version: 1
+owner: Contract managers (producer) / data platform team (consumer)
+format:
+  type: json
+  root: "object with \"contracts\": [...] and \"count\""
+  nested: supplier, value, term, owner are objects; lineItems and amendments are lists
+  file_name: ariba_contracts_YYYYMMDD.json
+  landing_path: landing/ariba_contracts/contracts/yyyy/mm/dd/
+freshness:
+  expected_by: "05:30 Europe/Prague"
+  max_age_hours: 26
+primary_key: [contractId]
+columns:
+  - {name: contractId,             type: text,      required: true,   description: "contract id, CW + 7 digits"}
+  - {name: title,                  type: text,      required: true,   description: "title"}
+  - {name: supplier.aribaId,       type: text,      required: true,   description: "Ariba supplier id"}
+  - {name: supplier.name,          type: text,      required: true,   description: "supplier name"}
+  - {name: supplier.vatNumber,     type: text,      required: true,   description: "supplier VAT, joins SAP suppliers"}
+  - {name: categoryId,             type: text,      required: true,   description: "category, joins categories"}
+  - {name: eventId,                type: text,      required: false,  description: "sourcing event, joins events"}
+  - {name: value.amount,           type: decimal,   required: true,   description: "contract value"}
+  - {name: value.currency,         type: text,      required: true,   description: "currency"}
+  - {name: term.startDate,         type: date,      required: true,   description: "start date"}
+  - {name: term.endDate,           type: date,      required: true,   description: "end date"}
+  - {name: term.signedDate,        type: date,      required: false,  description: "signed date"}
+  - {name: term.noticePeriodDays,  type: integer,   required: true,   description: "notice period in days"}
+  - {name: term.autoRenew,         type: text,      required: true,   description: "auto renew; arrives as N, Y, true or True: map to true/false"}
+  - {name: status,                 type: text,      required: true,   allowed: [Active, Draft, Expired], description: "status"}
+  - {name: owner.name,             type: text,      required: true,   description: "owner name, personal data"}
+  - {name: owner.email,            type: text,      required: true,   description: "owner email, personal data"}
+  - {name: isDeleted,              type: boolean,   required: true,   description: "deleted flag"}
+  - {name: lastStatusChangeAt,     type: timestamp, required: true,   description: "last status change"}
+  - {name: lineItems,              type: list,      required: true,   description: "contract lines: lineNo, materialGroup, description, unitPrice, uom"}
+  - {name: amendments,             type: list,      required: false,  description: "amendments: amendmentId, effectiveDate, valueChange, reason"}
+rules:
+  - contractId is unique; the newest lastStatusChangeAt wins when a contract arrives again
+  - spend counts as under contract only if the order date is between term.startDate and term.endDate
+  - term.autoRenew must be mapped to true/false (4 spellings today)
+  - owner.name and owner.email are personal data
+  - new fields are a breaking change and need a new contract version

@@ -1,0 +1,35 @@
+# Data contract: SAP invoices (RSEG extract)
+# Producer: SAP ERP daily file  ·  Consumer: Snowflake RAW.SAP_INVOICES
+name: sap_invoices
+version: 1
+owner: SAP basis team (producer) / data platform team (consumer)
+format:
+  type: parquet
+  compression: snappy
+  file_name: sap_invoices_rseg_YYYYMMDD.parquet
+  landing_path: landing/sap/invoices/yyyy/mm/dd/
+freshness:
+  expected_by: "05:30 Europe/Prague"
+  max_age_hours: 26
+primary_key: [BELNR, GJAHR, BUZEI]
+columns:
+  - {name: BELNR,  type: text,      required: true,   description: "invoice number"}
+  - {name: GJAHR,  type: integer,   required: true,   description: "fiscal year"}
+  - {name: BUZEI,  type: integer,   required: true,   description: "invoice line"}
+  - {name: BLDAT,  type: date,      required: true,   description: "invoice date"}
+  - {name: BUDAT,  type: date,      required: true,   description: "posting date"}
+  - {name: CPUDT,  type: date,      required: true,   description: "entry date"}
+  - {name: LIFNR,  type: text,      required: true,   description: "supplier id, joins SAP suppliers"}
+  - {name: EBELN,  type: text,      required: true,   description: "PO number, joins po_items"}
+  - {name: EBELP,  type: text,      required: true,   description: "PO line, joins po_items"}
+  - {name: MENGE,  type: float,     required: true,   description: "quantity"}
+  - {name: WRBTR,  type: float,     required: true,   description: "amount"}
+  - {name: WAERS,  type: text,      required: true,   allowed: [EUR, USD, CHF, GBP, INR, CNY], description: "currency"}
+  - {name: SHKZG,  type: text,      required: true,   allowed: [S, H], description: "debit (S) or credit note (H)"}
+  - {name: XBLNR,  type: text,      required: false,  description: "supplier's reference"}
+  - {name: STBLG,  type: text,      required: false,  description: "reversed by"}
+rules:
+  - key BELNR + GJAHR + BUZEI is unique
+  - "SHKZG = H is a credit note: the amount counts as negative"
+  - "an invoice line may point to a PO line that is missing (orphan): keep and flag it"
+  - new columns are a breaking change and need a new contract version

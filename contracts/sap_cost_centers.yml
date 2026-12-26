@@ -1,0 +1,31 @@
+# Data contract: SAP cost centers (CSKS extract)
+# Producer: SAP ERP file  ·  Consumer: Snowflake RAW.SAP_COST_CENTERS
+name: sap_cost_centers
+version: 1
+owner: Finance controlling (producer) / data platform team (consumer)
+format:
+  type: csv
+  delimiter: "\",\""
+  header: true
+  encoding: utf-8
+  file_name: sap_cost_centers_csks_YYYYMMDD.csv
+  landing_path: landing/sap/cost_centers/yyyy/mm/dd/
+freshness:
+  expected_by: null   # history only: no new files expected
+  max_age_hours: null
+primary_key: [kostl]
+columns:
+  - {name: kostl,             type: text,      required: true,   description: "cost center, 10 digits"}
+  - {name: kokrs,             type: text,      required: true,   description: "controlling area"}
+  - {name: bukrs,             type: text,      required: true,   allowed: ["1000", "2000", "3000", "4000", "5000"], description: "company code"}
+  - {name: cost_center_name,  type: text,      required: true,   description: "name"}
+  - {name: business_unit,     type: text,      required: true,   allowed: [Consumer Health, Corporate, MedTech, Pharmaceuticals, R&D], description: "business unit"}
+  - {name: responsible,       type: text,      required: true,   description: "responsible person, personal data"}
+  - {name: valid_from,        type: date,      required: true,   description: "valid from"}
+  - {name: valid_to,          type: date,      required: true,   description: "valid to; 9999-12-31 = no end"}
+  - {name: updated_at,        type: timestamp, required: true,   description: "updated at"}
+rules:
+  - kostl is unique
+  - valid_to 9999-12-31 means still valid
+  - responsible is personal data
+  - new columns are a breaking change and need a new contract version
