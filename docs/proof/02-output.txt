@@ -15,7 +15,7 @@
   0 rows
 
 
-=== ============================================================
+=== KPI 1 baseline: spend under contract % per currency (EUR conversion comes in Part B- Stage 6)
 ┌──────────┬──────────────┬────────────────────┐
 │ currency │    spend     │ pct_under_contract │
 │ varchar  │    double    │       double       │
@@ -29,7 +29,7 @@
 └──────────┴──────────────┴────────────────────┘
 
 
-=== ============================================================
+=== KPI 2 baseline: invoice coverage % (PO lines with at least one invoice line)
 ┌──────────┬────────────────┬──────────────┐
 │ po_lines │ invoiced_lines │ pct_invoiced │
 │  int64   │     int64      │    double    │
@@ -38,7 +38,7 @@
 └──────────┴────────────────┴──────────────┘
 
 
-=== ============================================================
+=== KPI 3 baseline: invoice price variance % on matched lines (debit lines only - The exact number comes in Stage 6)
 ┌───────────────┬────────────────────┬─────────────────────┐
 │ matched_lines │ price_variance_pct │ lines_with_variance │
 │     int64     │       double       │        int64        │
@@ -47,7 +47,7 @@
 └───────────────┴────────────────────┴─────────────────────┘
 
 
-=== ============================================================
+=== contract check 1: key EBELN + EBELP is unique
 ┌────────────────┐
 │ duplicate_keys │
 │     int64      │

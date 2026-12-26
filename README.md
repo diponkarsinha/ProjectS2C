@@ -1,2 +1,49 @@
 # ProjectS2C
-AZURE - SNOWFLAKE - DBT - AIRFLOW -PIPELINE
+
+Procurement analytics platform for a pharma group (source-to-contract): SAP and Ariba data into Azure and Snowflake, modelled with dbt and run by Airflow, so procurement sees spend under contract, maverick spend, price variance and invoice matching every morning.
+
+The source systems are simulated in a separate repo, [Data-S2C](https://github.com/diponkarsinha/Data-S2C): 5 source systems plus reference files, 14 tables.
+
+## Stages
+
+| Stage | What | Status |
+| --- | --- | --- |
+| 1 · Requirements | KPIs, sources, rules, profiling, data contracts | done |
+| 2 · Foundation | Terraform state, protected main + CI, cost guards | next |
+| 3 · Infrastructure | dev, test and prod; CI login with OIDC | |
+| 4 · Connect | all sources land in one landing zone; quarantine | |
+| 5 · Load | COPY INTO every format; incremental loads | |
+| 6 · Transform | dbt: star schema, SCD 1 and 2, risk events, schema drift | |
+| 7 · Orchestrate | Airflow: safe re-runs and backfill | |
+| 8 · Test & monitor | dbt tests, query speed, freshness and cost | |
+
+## Proofs
+
+Each proof is a GitHub issue, closed by a pull request with its evidence.
+
+| Proof | Evidence |
+| --- | --- |
+| 01 · Profile every source before building | [docs/proof/01-source-profiling.md](docs/proof/01-source-profiling.md) · [source catalog](docs/proof/01-source-catalog.md) |
+| 02 · Define the KPIs and a data contract | [docs/proof/02-kpis-and-contract.md](docs/proof/02-kpis-and-contract.md) · [contracts/](contracts/) |
+
+## Folders
+
+| Folder | What is in it |
+| --- | --- |
+| `contracts/` | one data contract per source table (14) |
+| `sql/proof/` | the SQL behind each proof |
+| `scripts/` | `run_sql.py` runs a .sql file with DuckDB; `profile_xml.py` profiles the SAP XML files |
+| `docs/proof/` | write-ups, outputs and screenshots |
+
+## Run the Stage 1 checks locally
+
+Data-S2C must sit next to this folder.
+
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install duckdb
+python scripts/run_sql.py sql/proof/01-source-profiling.sql
+python scripts/profile_xml.py
+python scripts/run_sql.py sql/proof/02-kpis-and-contract.sql
+```

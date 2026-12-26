@@ -1,2 +1,6 @@
 .venv/
-.venv/
+.env
+*.p8
+*.pem
+.DS_Store
+__pycache__/
