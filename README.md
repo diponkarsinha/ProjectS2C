@@ -9,8 +9,8 @@ The source systems are simulated in a separate repo, [Data-S2C](https://github.c
 | Stage | What | Status |
 | --- | --- | --- |
 | 1 · Requirements | KPIs, sources, rules, profiling, data contracts | done |
-| 2 · Foundation | Terraform state, protected main + CI, cost guards | in progress |
-| 3 · Infrastructure | dev, test and prod; CI login with OIDC | |
+| 2 · Foundation | Terraform state, protected main + CI, cost guards | done |
+| 3 · Infrastructure | dev, test and prod; CI login with OIDC | done |
 | 4 · Connect | all sources land in one landing zone; quarantine | |
 | 5 · Load | COPY INTO every format; incremental loads | |
 | 6 · Transform | dbt: star schema, SCD 1 and 2, risk events, schema drift | |
@@ -27,6 +27,9 @@ Each proof is a GitHub issue, closed by a pull request with its evidence.
 | 02 · Define the KPIs and a data contract | [docs/proof/02-kpis-and-contract.md](docs/proof/02-kpis-and-contract.md) · [contracts/](contracts/) |
 | 05 · Cost guards before any resource | [docs/proof/05-cost-guards.md](docs/proof/05-cost-guards.md) · [snowflake/cost_guards.sql](snowflake/cost_guards.sql) |
 | 03 · Remote Terraform state with locking | [docs/proof/03-terraform-state.md](docs/proof/03-terraform-state.md) · [infra/](infra/) |
+| 04 · Protected main branch and CI on every pull request | [docs/proof/04-branch-protection-ci.md](docs/proof/04-branch-protection-ci.md) · [.github/workflows/](.github/workflows/) |
+| 07 · CI logs in to Azure with OIDC, no secrets | [docs/proof/07-oidc-login.md](docs/proof/07-oidc-login.md) · [infra/bootstrap/create_github_oidc.sh](infra/bootstrap/create_github_oidc.sh) |
+| 06 · dev, test and prod from one codebase | [docs/proof/06-environments.md](docs/proof/06-environments.md) · [infra/azure/envs/](infra/azure/envs/) |
 
 ## Folders
 
@@ -36,8 +39,9 @@ Each proof is a GitHub issue, closed by a pull request with its evidence.
 | `sql/proof/` | the SQL behind each proof |
 | `scripts/` | `run_sql.py` runs a .sql file with DuckDB; `profile_xml.py` profiles the SAP XML files |
 | `docs/proof/` | write-ups, outputs and screenshots |
-| `infra/` | Terraform: state in a locked Azure container (Proof 03) |
+| `infra/` | Terraform: state in a locked Azure container, dev, test and prod (Proofs 03, 06, 07) |
 | `snowflake/` | `cost_guards.sql`: own warehouse and resource monitor (Proof 05) |
+| `.github/` | GitHub Actions: CI checks, Azure login, deploy |
 
 ## Run the Stage 1 checks locally
 
@@ -51,16 +55,3 @@ python scripts/run_sql.py sql/proof/01-source-profiling.sql
 python scripts/profile_xml.py
 python scripts/run_sql.py sql/proof/02-kpis-and-contract.sql
 ```
-
-| Stage | What | Status |
-| --- | --- | --- |
-| 1 · Requirements | KPIs, sources, rules, profiling, data contracts | done |
-| 2 · Foundation | Terraform state, protected main + CI, cost guards | done |
-| 3 · Infrastructure | dev, test and prod; CI login with OIDC | in progress |
-
-(Proofs table: add these 2 rows at the end)
-| 04 · Protected main branch and CI on every pull request | [docs/proof/04-branch-protection-ci.md](docs/proof/04-branch-protection-ci.md) · [.github/workflows/](.github/workflows/) |
-| 07 · CI logs in to Azure with OIDC, no secrets | [docs/proof/07-oidc-login.md](docs/proof/07-oidc-login.md) · [infra/bootstrap/create_github_oidc.sh](infra/bootstrap/create_github_oidc.sh) |
-
-(Folders table: add this row)
-| `.github/` | GitHub Actions: CI checks, Azure login, deploy |
