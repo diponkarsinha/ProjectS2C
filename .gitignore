@@ -4,3 +4,9 @@
 *.pem
 .DS_Store
 __pycache__/
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan*
+crash.log
+infra/azure/envs/backend.hcl
