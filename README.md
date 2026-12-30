@@ -9,7 +9,7 @@ The source systems are simulated in a separate repo, [Data-S2C](https://github.c
 | Stage | What | Status |
 | --- | --- | --- |
 | 1 · Requirements | KPIs, sources, rules, profiling, data contracts | done |
-| 2 · Foundation | Terraform state, protected main + CI, cost guards | next |
+| 2 · Foundation | Terraform state, protected main + CI, cost guards | in progress |
 | 3 · Infrastructure | dev, test and prod; CI login with OIDC | |
 | 4 · Connect | all sources land in one landing zone; quarantine | |
 | 5 · Load | COPY INTO every format; incremental loads | |
@@ -25,6 +25,8 @@ Each proof is a GitHub issue, closed by a pull request with its evidence.
 | --- | --- |
 | 01 · Profile every source before building | [docs/proof/01-source-profiling.md](docs/proof/01-source-profiling.md) · [source catalog](docs/proof/01-source-catalog.md) |
 | 02 · Define the KPIs and a data contract | [docs/proof/02-kpis-and-contract.md](docs/proof/02-kpis-and-contract.md) · [contracts/](contracts/) |
+| 05 · Cost guards before any resource | [docs/proof/05-cost-guards.md](docs/proof/05-cost-guards.md) · [snowflake/cost_guards.sql](snowflake/cost_guards.sql) |
+| 03 · Remote Terraform state with locking | [docs/proof/03-terraform-state.md](docs/proof/03-terraform-state.md) · [infra/](infra/) |
 
 ## Folders
 
@@ -34,6 +36,8 @@ Each proof is a GitHub issue, closed by a pull request with its evidence.
 | `sql/proof/` | the SQL behind each proof |
 | `scripts/` | `run_sql.py` runs a .sql file with DuckDB; `profile_xml.py` profiles the SAP XML files |
 | `docs/proof/` | write-ups, outputs and screenshots |
+| `infra/` | Terraform: state in a locked Azure container (Proof 03) |
+| `snowflake/` | `cost_guards.sql`: own warehouse and resource monitor (Proof 05) |
 
 ## Run the Stage 1 checks locally
 
