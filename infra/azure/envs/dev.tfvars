@@ -1,2 +1,2 @@
-# infra/azure/envs/dev.tfvars
-env = "dev"
+env            = "dev"
+enable_sources = true
