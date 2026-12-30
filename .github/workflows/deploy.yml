@@ -1,0 +1,63 @@
+name: deploy
+
+# Proof 06: every merge to main that changes infra/azure goes dev → test → prod-plan → prod.
+# prod-plan shows the prod plan without approval; prod waits for my approval, then applies.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/azure/**"
+      - ".github/workflows/deploy.yml"
+      - ".github/workflows/terraform-env.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dev:
+    uses: ./.github/workflows/terraform-env.yml
+    permissions:
+      id-token: write
+      contents: read
+    with:
+      env: dev
+      environment: dev
+      apply: true
+    secrets: inherit
+
+  test:
+    needs: dev
+    uses: ./.github/workflows/terraform-env.yml
+    permissions:
+      id-token: write
+      contents: read
+    with:
+      env: test
+      environment: test
+      apply: true
+    secrets: inherit
+
+  prod-plan:
+    needs: test
+    uses: ./.github/workflows/terraform-env.yml
+    permissions:
+      id-token: write
+      contents: read
+    with:
+      env: prod
+      environment: prod-plan
+      apply: false
+    secrets: inherit
+
+  prod:
+    needs: prod-plan
+    uses: ./.github/workflows/terraform-env.yml
+    permissions:
+      id-token: write
+      contents: read
+    with:
+      env: prod
+      environment: prod
+      apply: true
+    secrets: inherit

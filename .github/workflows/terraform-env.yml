@@ -1,0 +1,71 @@
+name: terraform-env
+
+# Proof 06: plan (and apply) one environment. deploy.yml calls it once per environment.
+on:
+  workflow_call:
+    inputs:
+      env: # which .tfvars and which state file: dev, test or prod
+        required: true
+        type: string
+      environment: # which GitHub environment the job runs in (prod-plan has no reviewer)
+        required: true
+        type: string
+      apply:
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: terraform-${{ inputs.env }}
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      TF_IN_AUTOMATION: "true"
+    defaults:
+      run:
+        working-directory: infra/azure
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Mask the subscription ID in every case
+        run: |
+          echo "::add-mask::${ARM_SUBSCRIPTION_ID^^}"
+          echo "::add-mask::${ARM_SUBSCRIPTION_ID,,}"
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Init (this environment's own state file)
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=rg-s2c-tfstate"
+          -backend-config="storage_account_name=${{ secrets.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="use_azuread_auth=true"
+          -backend-config="key=ps2c-azure-${{ inputs.env }}.tfstate"
+      - name: Plan
+        run: terraform plan -input=false -var-file="envs/${{ inputs.env }}.tfvars" -out=tfplan | sed -E 's/\[id=[^]]*\]/[id=hidden]/g'
+      - name: Summary for the reviewer
+        run: |
+          {
+            echo "### Terraform plan: ${{ inputs.env }}"
+            terraform show -json tfplan | jq -r '
+              [.resource_changes[]? | select(.change.actions != ["no-op"])] as $c
+              | if ($c | length) == 0 then "No changes."
+                else ($c[] | "- `\(.change.actions | join("/"))` \(.address)") end'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Apply
+        if: inputs.apply
+        run: terraform apply -input=false tfplan | sed -E 's/\[id=[^]]*\]/[id=hidden]/g'
