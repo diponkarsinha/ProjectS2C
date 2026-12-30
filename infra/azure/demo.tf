@@ -1,3 +1,3 @@
 variable "demo" {
- default=1
+  default = 1
 }
