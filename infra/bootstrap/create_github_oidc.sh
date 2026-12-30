@@ -62,5 +62,7 @@ assign() {
 assign "Contributor" "/subscriptions/$SUB_ID"
 assign "Storage Blob Data Contributor" "$STATE_SA_ID"
 
+assign "Role Based Access Control Administrator" "/subscriptions/$SUB_ID/resourceGroups/rg-ps2c-dev"
+
 printf '%s' "$APP_ID" | pbcopy
 echo "identity ready: $APP_NAME. Its client ID is now in your clipboard: paste it as the secret AZURE_CLIENT_ID."

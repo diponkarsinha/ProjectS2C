@@ -6,6 +6,16 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 4.0"
     }
+    # Only for a setting azurerm doesn't have yet: the Azure SQL free offer (Proof 22).
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.14"
+    }
+    # time_sleep: wait until a new role works before using it (Event Hubs Capture, Proof 08).
+    time = {
+      source  = "hashicorp/time"
+      version = "~> 0.14"
+    }
   }
 
   # Partial config: the names come from envs/backend.hcl (on your Mac) or GitHub secrets (in CI),
@@ -18,6 +28,14 @@ terraform {
 }
 
 provider "azurerm" {
-  features {}
+  features {
+    storage {
+      # Manage storage accounts through Azure Resource Manager only: with account keys off,
+      # reading their data-plane settings would need extra data roles.
+      data_plane_available = false
+    }
+  }
   storage_use_azuread = true
 }
+
+provider "azapi" {}
