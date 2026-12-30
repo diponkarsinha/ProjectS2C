@@ -55,3 +55,5 @@ python scripts/run_sql.py sql/proof/01-source-profiling.sql
 python scripts/profile_xml.py
 python scripts/run_sql.py sql/proof/02-kpis-and-contract.sql
 ```
+
+| 22 · The source side in Azure, built with Terraform | [docs/proof/22-source-infra.md](docs/proof/22-source-infra.md) · [infra/azure/sources.tf](infra/azure/sources.tf) |
