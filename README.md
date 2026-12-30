@@ -51,3 +51,16 @@ python scripts/run_sql.py sql/proof/01-source-profiling.sql
 python scripts/profile_xml.py
 python scripts/run_sql.py sql/proof/02-kpis-and-contract.sql
 ```
+
+| Stage | What | Status |
+| --- | --- | --- |
+| 1 · Requirements | KPIs, sources, rules, profiling, data contracts | done |
+| 2 · Foundation | Terraform state, protected main + CI, cost guards | done |
+| 3 · Infrastructure | dev, test and prod; CI login with OIDC | in progress |
+
+(Proofs table: add these 2 rows at the end)
+| 04 · Protected main branch and CI on every pull request | [docs/proof/04-branch-protection-ci.md](docs/proof/04-branch-protection-ci.md) · [.github/workflows/](.github/workflows/) |
+| 07 · CI logs in to Azure with OIDC, no secrets | [docs/proof/07-oidc-login.md](docs/proof/07-oidc-login.md) · [infra/bootstrap/create_github_oidc.sh](infra/bootstrap/create_github_oidc.sh) |
+
+(Folders table: add this row)
+| `.github/` | GitHub Actions: CI checks, Azure login, deploy |
