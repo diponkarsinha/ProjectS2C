@@ -57,3 +57,5 @@ python scripts/run_sql.py sql/proof/02-kpis-and-contract.sql
 ```
 
 | 22 · The source side in Azure, built with Terraform | [docs/proof/22-source-infra.md](docs/proof/22-source-infra.md) · [infra/azure/sources.tf](infra/azure/sources.tf) |
+
+| 21 · Data Factory pulls the API and the database | [docs/proof/21-adf-pull.md](docs/proof/21-adf-pull.md) · [infra/azure/adf.tf](infra/azure/adf.tf) |
